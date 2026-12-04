@@ -114,6 +114,7 @@ enum SelfTest {
                     "\(route.label): \(ok ? "connected, exit IP \(s.ip), node \(s.colo)" : s.message) (\(Int(Date().timeIntervalSince(start))) s)")
         }
         r.check(!FileManager.default.fileExists(atPath: Paths.file("runtime.json").path), "runtime config removed after closing")
+        r.check(!Net.portBusy(Ports.proxy) && !Net.portBusy(Ports.socks) && !Net.portBusy(Ports.relay), "ports 7890, 1080 and 18443 free again after each test")
         try? FileManager.default.removeItem(at: Paths.file("last-route.json"))
 
         // 2. As the app runs: the system proxy on, a 伪装域名 change while connected, then off.

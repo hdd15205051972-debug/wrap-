@@ -139,9 +139,17 @@ final class Engine {
 
     // MARK: run
 
+    /// Connects and keeps the connection up until cancelled. Always cleans up before returning:
+    /// helpers stopped, relay closed, system proxy restored.
     @discardableResult
     func run() -> Bool {
-        var ok = true
+        let ok = connectAndWatch()
+        cleanup()
+        if !(testOnly && ok) && snapshot.phase != .error { publish(.off, "已关闭，系统代理已恢复") }
+        return ok
+    }
+
+    private func connectAndWatch() -> Bool {
         do {
             guard Domain.valid(sni) else { throw UserError("请先填写有效的伪装域名，例如 www.cloudflare.com") }
             guard FileManager.default.isExecutableFile(atPath: Paths.usque.path),
@@ -202,11 +210,9 @@ final class Engine {
         } catch {
             log.line("error: \(error)")
             publish(.error, "\(error)")
-            ok = false
+            return false
         }
-        cleanup()
-        if snapshot.phase != .error { publish(.off, "已关闭，系统代理已恢复") }
-        return ok
+        return true
     }
 
     private func cleanup() {
