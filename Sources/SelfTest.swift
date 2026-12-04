@@ -38,10 +38,10 @@ enum SelfTest {
         // Routes
         let all = Route.all(last: nil)
         r.check(all.first == .direct, "first route is the reference project's: HTTP/2 to the default entry")
-        r.check(all.count == Set(all.map(\.label)).count && all.count == 21, "21 different routes (\(all.count))")
+        r.check(all.count == Set(all.map(\.label)).count && all.count == 19, "19 different routes (\(all.count))")
         r.check(all.contains(Route(transport: .h2, entry: "162.159.198.4", fragment: true)) && all.contains { $0.transport == .h3 }, "backup entries with a split handshake, and HTTP/3")
         let last = Route(transport: .h2, entry: "162.159.199.4", fragment: true)
-        r.check(Route.all(last: last).first == last && Route.all(last: last).count == 21, "the last working route is tried first")
+        r.check(Route.all(last: last).first == last && Route.all(last: last).count == 19, "the last working route is tried first")
 
         // Commands, as in the reference project
         let a = Helper.usqueArguments(config: URL(fileURLWithPath: "/d/account.json"), port: 1080, sni: "www.cloudflare.com", route: .direct)
@@ -102,8 +102,7 @@ enum SelfTest {
                       Route(transport: .h2, entry: "162.159.198.4", fragment: true),
                       Route(transport: .h2, entry: "162.159.199.3", fragment: false),
                       Route(transport: .h2, entry: nil, fragment: true),
-                      Route(transport: .h3, entry: nil, fragment: false),
-                      Route(transport: .h3, entry: "162.159.198.3", fragment: false)]
+                      Route(transport: .h3, entry: nil, fragment: false)]
         for route in routes {
             let e = Engine(sni: "dock.schoology.com", testOnly: true)
             e.onlyRoutes = [route]
@@ -187,9 +186,9 @@ enum SelfTest {
         }
         let scenes: [(String, ConnState, Bool, Bool)] = [
             ("1-first-run", scene(.off, "首次使用需要向 Cloudflare 注册一个免费的 WARP 账号"), true, false),
-            ("2-connecting", scene(.connecting, "正在尝试 3/21：HTTP/2 · 备用入口 162.159.198.4 · 握手分片"), false, true),
+            ("2-connecting", scene(.connecting, "正在尝试 3/19：HTTP/2 · 备用入口 162.159.198.4 · 握手分片"), false, true),
             ("3-connected", scene(.on, "已连接 · 浏览器和使用系统代理的 App 都经过 WARP", route: "HTTP/2 · 备用入口 162.159.198.4 · 握手分片", ip: "2a09:bac5:9f23:2828::400:3d", colo: "EWR"), false, true),
-            ("4-error", scene(.error, "用 dock.schoology.com 试了全部 21 种连接方式都连不上。点「网络诊断」查原因。",
+            ("4-error", scene(.error, "用 dock.schoology.com 试了全部 19 种连接方式都连不上。点「网络诊断」查原因。",
                               detail: "Failed to connect tunnel: failed to dial connect-ip over HTTP/2: connection reset by peer"), false, false),
             ("5-off", scene(.off, "已关闭，系统代理已恢复"), false, false),
         ]

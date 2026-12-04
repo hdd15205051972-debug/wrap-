@@ -138,8 +138,8 @@ struct Route: Codable, Equatable {
         list += entries.map { Route(transport: .h2, entry: $0, fragment: true) }
         list.append(Route(transport: .h2, entry: nil, fragment: true))
         list += entries.map { Route(transport: .h2, entry: $0, fragment: false) }
+        // HTTP/3 only on the default entry: the backup entries don't answer QUIC (tested on the build machine).
         list.append(Route(transport: .h3, entry: nil, fragment: false))
-        list += ["162.159.198.3", "162.159.199.3"].map { Route(transport: .h3, entry: $0, fragment: false) }
         if let last, last.valid { list.removeAll { $0 == last }; list.insert(last, at: 0) }
         return list
     }
