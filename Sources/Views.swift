@@ -29,6 +29,7 @@ struct StatusRing: View {
         ZStack {
             Image(nsImage: Look.appIcon)
                 .resizable().interpolation(.high).scaledToFill()
+                .frame(width: 112, height: 112)
                 .frame(width: 92, height: 92)
                 .clipShape(Circle())
                 .saturation(phase == .off ? 0 : 1)
@@ -81,11 +82,12 @@ struct MainView: View {
             infoCard.padding(.top, 12)
             Toggle(isOn: Binding(get: { c.settings.autoConnect }, set: { c.setAutoConnect($0) })) {
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("开机时自动连接").font(.system(size: 13))
+                    Text("开机时自动连接").font(.system(size: 13)).frame(maxWidth: .infinity, alignment: .leading)
                     Text("睡眠唤醒、网络恢复后也会自动重连").font(.system(size: 11)).foregroundStyle(.secondary)
                 }
             }
             .toggleStyle(.switch).disabled(c.needsSetup)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.top, 12)
             mainButton.padding(.top, 14)
             HStack {
@@ -95,7 +97,7 @@ struct MainView: View {
                 Button("退出") { c.quit() }.buttonStyle(.link).padding(.leading, 12)
             }
             .font(.system(size: 12)).padding(.top, 10)
-            Text(c.needsSetup ? "首次使用将向 Cloudflare 注册属于你自己的免费账号。" : "系统代理 127.0.0.1:\(Ports.proxy) · 服务器公钥校验保持开启")
+            Text(c.needsSetup ? "首次使用将向 Cloudflare 注册属于你自己的免费账号。" : "系统代理 127.0.0.1:" + String(Ports.proxy) + " · 服务器公钥校验保持开启")
                 .font(.system(size: 10)).foregroundStyle(.tertiary).padding(.top, 10)
             if c.needsSetup {
                 Link("Cloudflare 服务条款", destination: URL(string: "https://www.cloudflare.com/terms/")!).font(.system(size: 10))
@@ -169,18 +171,23 @@ struct MainView: View {
     }
 
     private var mainButton: some View {
-        Button {
+        let label = c.working ? (c.registering ? "注册中…" : "关闭") : (c.needsSetup ? "同意条款并注册" : "开启")
+        let enabled = !(c.stopping || c.registering)
+        return Button {
             if c.working { c.userStop() } else { c.userStart() }
         } label: {
-            Text(c.working ? (c.registering ? "注册中…" : "关闭") : (c.needsSetup ? "同意条款并注册" : "开启"))
-                .font(.system(size: 15, weight: .semibold))
-                .frame(maxWidth: .infinity, minHeight: 34)
+            Text(label)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundColor(.white)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background(Capsule().fill(c.working ? Color(red: 0.85, green: 0.22, blue: 0.18) : Color(red: 0.12, green: 0.42, blue: 0.85)))
+                .opacity(enabled ? 1 : 0.5)
+                .contentShape(Capsule())
         }
-        .buttonStyle(.borderedProminent)
-        .tint(c.working ? .red : .accentColor)
-        .controlSize(.large)
-        .disabled(c.stopping || c.registering)
+        .buttonStyle(.plain)
+        .disabled(!enabled)
         .keyboardShortcut(.defaultAction)
+        .accessibilityIdentifier("MainButton")
     }
 
     private func showDetail(_ detail: String) {
