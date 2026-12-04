@@ -24,7 +24,9 @@ jobs:
           cache: false
 
       - name: Build universal app and run unit tests
-        run: bash build.sh 2>&1 | tee selftest.txt
+        run: |
+          set -o pipefail
+          bash build.sh 2>&1 | tee selftest.txt
 
       - name: Screenshots
         timeout-minutes: 5

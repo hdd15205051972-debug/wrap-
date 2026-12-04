@@ -59,6 +59,8 @@ struct MainView: View {
     @State private var editing = false
     @FocusState private var sniFocused: Bool
 
+    init(c: Controller, openDiagnostics: @escaping () -> Void = {}) { self.c = c; self.openDiagnostics = openDiagnostics }
+
     var body: some View {
         VStack(spacing: 0) {
             header
@@ -195,6 +197,8 @@ struct DiagnosticsView: View {
     @State private var output = ""
     @State private var best: Diagnostics.Trial?
     @State private var used = false
+
+    init(c: Controller) { self.c = c }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
