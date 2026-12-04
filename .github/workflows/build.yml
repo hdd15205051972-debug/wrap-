@@ -1,0 +1,93 @@
+name: Build and test
+
+# Every push is built and tested on a real Mac: unit tests, screenshots, a real WARP connection
+# on every kind of route (with the system proxy and a 伪装域名 change while connected), and
+# 网络诊断. When main has a version with no Release yet and everything passed, it is published.
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25.x'
+          cache: false
+
+      - name: Build universal app and run unit tests
+        run: bash build.sh 2>&1 | tee selftest.txt
+
+      - name: Screenshots
+        timeout-minutes: 5
+        run: '"build/WARP 猫猫.app/Contents/MacOS/WarpCat" --screenshots "$PWD/screenshots" --out "$PWD/screenshots.txt"'
+
+      - name: Real WARP connection test
+        id: connect
+        continue-on-error: true
+        timeout-minutes: 15
+        run: |
+          export WARPCAT_DATA="$RUNNER_TEMP/warpdata"
+          "build/WARP 猫猫.app/Contents/MacOS/WarpCat" --connect-test --out "$PWD/connecttest.txt"
+
+      - name: Network diagnostics test
+        id: diagnose
+        continue-on-error: true
+        timeout-minutes: 6
+        run: |
+          export WARPCAT_DATA="$RUNNER_TEMP/warpdata"
+          "build/WARP 猫猫.app/Contents/MacOS/WarpCat" --diagnose-test --out "$PWD/diagnosetest.txt"
+
+      - name: Collect logs
+        if: always()
+        run: |
+          mkdir -p logs
+          cp "$RUNNER_TEMP"/warpdata/*.log logs/ 2>/dev/null || true
+          cp "$RUNNER_TEMP"/warpdata/diagnose.txt logs/ 2>/dev/null || true
+
+      - name: Package zip
+        run: |
+          VERSION=$(sed -n 's/.*static let version = "\(.*\)".*/\1/p' Sources/Core.swift)
+          ZIP="build/WARP-Cat-$VERSION-macOS.zip"
+          ditto -c -k --keepParent "build/WARP 猫猫.app" "$ZIP"
+          shasum -a 256 "$ZIP"
+          echo "ZIP=$ZIP" >> "$GITHUB_ENV"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: |
+            *.txt
+            screenshots/
+            logs/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app
+          path: ${{ env.ZIP }}
+
+      - name: Publish release
+        if: github.ref == 'refs/heads/main' && steps.connect.outcome == 'success' && steps.diagnose.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          TAG="v$VERSION"
+          if gh release view "$TAG" >/dev/null 2>&1; then echo "Release $TAG already exists."; exit 0; fi
+          gh release create "$TAG" "$ZIP" --target "$GITHUB_SHA" --title "WARP 猫猫 $VERSION" --notes-file release-notes.md
+
+      - name: Fail if a test failed
+        if: steps.connect.outcome != 'success' || steps.diagnose.outcome != 'success'
+        run: |
+          echo "connect=${{ steps.connect.outcome }} diagnose=${{ steps.diagnose.outcome }}"
+          exit 1

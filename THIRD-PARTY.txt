@@ -1,0 +1,6 @@
+Contents/Helpers/usque     usque 4.2.1, MIT license (USQUE-LICENSE.txt)
+  https://github.com/Diniboy1123/usque/releases/tag/v4.2.1
+
+Contents/Helpers/sing-box  sing-box 1.14.2, GPL-3.0-or-later (SING-BOX-LICENSE.txt), built unmodified from
+  https://github.com/SagerNet/sing-box/tree/v1.14.2
+  CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" ./cmd/sing-box (GOOS=darwin, GOARCH=arm64 and amd64, joined with lipo)

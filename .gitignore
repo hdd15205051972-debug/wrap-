@@ -1,0 +1,4 @@
+build/
+screenshots/
+*.txt.tmp
+.DS_Store
