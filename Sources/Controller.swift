@@ -4,7 +4,7 @@ import ServiceManagement
 
 /// Everything the window and the menu bar show, and what their buttons do. Main thread only.
 final class Controller: ObservableObject {
-    @Published private(set) var state = State()
+    @Published private(set) var state = ConnState()
     @Published private(set) var settings = Settings.load()
     @Published private(set) var needsSetup = !Account.valid()
     @Published private(set) var working = false
@@ -87,7 +87,7 @@ final class Controller: ObservableObject {
     }
     private var afterStop: (() -> Void)?
 
-    private func engineState(_ s: State, from e: Engine) {
+    private func engineState(_ s: ConnState, from e: Engine) {
         guard e === engine else { return }
         state = s
         if s.phase == .on { retryDelay = 30 }
@@ -205,7 +205,7 @@ final class Controller: ObservableObject {
     }
 
     // For screenshots.
-    func show(_ s: State, needsSetup: Bool, working: Bool) {
+    func show(_ s: ConnState, needsSetup: Bool, working: Bool) {
         preview = true
         state = s; self.needsSetup = needsSetup; self.working = working
     }

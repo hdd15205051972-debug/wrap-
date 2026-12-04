@@ -122,7 +122,7 @@ enum SelfTest {
         e.onState = { s in let l = "      [\(s.phase.rawValue)] \(s.message)"; if l != seen { seen = l; r.line(l) } }
         let done = DispatchSemaphore(value: 0)
         Thread.detachNewThread { e.run(); done.signal() }
-        func wait(_ seconds: Double, _ ok: (State) -> Bool) -> Bool {
+        func wait(_ seconds: Double, _ ok: (ConnState) -> Bool) -> Bool {
             let until = Date().addingTimeInterval(seconds)
             while Date() < until { if ok(e.snapshot) { return true }; usleep(300_000) }
             return ok(e.snapshot)
@@ -181,10 +181,10 @@ enum SelfTest {
         let r = Report(out)
         setenv("WARPCAT_DATA", temp("shots").path, 1)
         try? FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
-        func scene(_ p: Phase, _ m: String, route: String = "—", ip: String = "—", colo: String = "—", detail: String? = nil) -> State {
-            var s = State(); s.phase = p; s.message = m; s.route = route; s.ip = ip; s.colo = colo; s.detail = detail; return s
+        func scene(_ p: Phase, _ m: String, route: String = "—", ip: String = "—", colo: String = "—", detail: String? = nil) -> ConnState {
+            var s = ConnState(); s.phase = p; s.message = m; s.route = route; s.ip = ip; s.colo = colo; s.detail = detail; return s
         }
-        let scenes: [(String, State, Bool, Bool)] = [
+        let scenes: [(String, ConnState, Bool, Bool)] = [
             ("1-first-run", scene(.off, "首次使用需要向 Cloudflare 注册一个免费的 WARP 账号"), true, false),
             ("2-connecting", scene(.connecting, "正在尝试 3/21：HTTP/2 · 备用入口 162.159.198.4 · 握手分片"), false, true),
             ("3-connected", scene(.on, "已连接 · 浏览器和使用系统代理的 App 都经过 WARP", route: "HTTP/2 · 备用入口 162.159.198.4 · 握手分片", ip: "2a09:bac5:9f23:2828::400:3d", colo: "EWR"), false, true),

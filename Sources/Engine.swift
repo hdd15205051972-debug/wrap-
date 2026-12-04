@@ -2,7 +2,7 @@ import Foundation
 
 enum Phase: String { case off, registering, connecting, on, reconnecting, stopping, error }
 
-struct State: Equatable {
+struct ConnState: Equatable {
     var phase: Phase = .off
     var message = "点「开启」连接"
     var sni = "—"
@@ -21,10 +21,10 @@ struct State: Equatable {
 final class Engine {
     private(set) var sni: String
     let testOnly: Bool
-    var onState: ((State) -> Void)?
+    var onState: ((ConnState) -> Void)?
 
     private let lock = NSLock()
-    private var state = State()
+    private var state = ConnState()
     private var stopped = false
     private var pendingSni: String?
     private var woke = false
@@ -47,11 +47,11 @@ final class Engine {
     func changeSni(_ value: String) { lock.lock(); pendingSni = value; lock.unlock(); wakeup.signal() }
     func didWake() { lock.lock(); woke = true; lock.unlock(); wakeup.signal() }
     var isStopped: Bool { lock.lock(); defer { lock.unlock() }; return stopped }
-    var snapshot: State { lock.lock(); defer { lock.unlock() }; return state }
+    var snapshot: ConnState { lock.lock(); defer { lock.unlock() }; return state }
     private func takePendingSni() -> String? { lock.lock(); defer { lock.unlock() }; let v = pendingSni; pendingSni = nil; return v }
     private var hasPendingSni: Bool { lock.lock(); defer { lock.unlock() }; return pendingSni != nil }
 
-    private func publish(_ phase: Phase, _ message: String, _ change: ((inout State) -> Void)? = nil) {
+    private func publish(_ phase: Phase, _ message: String, _ change: ((inout ConnState) -> Void)? = nil) {
         lock.lock()
         let same = state.phase == phase && state.message == message
         state.phase = phase; state.message = message

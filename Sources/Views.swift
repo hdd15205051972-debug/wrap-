@@ -23,6 +23,8 @@ struct StatusRing: View {
     let busy: Bool
     @State private var spin = false
 
+    init(phase: Phase, busy: Bool) { self.phase = phase; self.busy = busy }
+
     var body: some View {
         ZStack {
             Image(nsImage: Look.appIcon)
