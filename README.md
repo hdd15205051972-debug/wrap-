@@ -2,8 +2,6 @@
 
 全新的 macOS 菜单栏 App，用 Cloudflare WARP（MASQUE）加**伪装域名**连接，专门对付封 WARP 的校园网。一个按钮开关；连不上时自动换连接方式；内置「网络诊断」告诉你网络到底封了什么。
 
-连接方式参考 [EdmundMad0309/warp-masque-bypass](https://github.com/EdmundMad0309/warp-masque-bypass)：
-
 ```
 浏览器 → 系统代理 127.0.0.1:7890 (sing-box) → 127.0.0.1:1080 (usque) ══ MASQUE, SNI=伪装域名 ══▶ Cloudflare WARP
 ```
