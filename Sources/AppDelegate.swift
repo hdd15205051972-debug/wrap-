@@ -111,22 +111,19 @@ extension AppDelegate: NSMenuDelegate {
     @objc func quit() { c.quit() }
 }
 
-/// The cat, small, with a dot for the state.
+/// Just a dot in the menu bar: green when connected, blue while connecting, orange when it
+/// could not connect, a hollow gray ring when off.
 enum StatusIcon {
     static func make(phase: Phase) -> NSImage {
-        let size = NSSize(width: 20, height: 18)
-        let img = NSImage(size: size, flipped: false) { rect in
-            let icon = Look.appIcon
-            let r = NSRect(x: 1, y: 1, width: 16, height: 16)
-            NSGraphicsContext.current?.imageInterpolation = .high
-            let clip = NSBezierPath(ovalIn: r)
-            NSGraphicsContext.saveGraphicsState()
-            clip.addClip()
-            icon.draw(in: r, from: .zero, operation: .sourceOver, fraction: phase == .off ? 0.55 : 1)
-            NSGraphicsContext.restoreGraphicsState()
-            let dot = NSRect(x: 12, y: 0, width: 8, height: 8)
-            NSColor.white.setFill(); NSBezierPath(ovalIn: dot.insetBy(dx: -1, dy: -1)).fill()
-            NSColor(Look.color(phase)).setFill(); NSBezierPath(ovalIn: dot).fill()
+        let img = NSImage(size: NSSize(width: 14, height: 18), flipped: false) { _ in
+            let dot = NSRect(x: 2, y: 4, width: 10, height: 10)
+            if phase == .off {
+                let ring = NSBezierPath(ovalIn: dot.insetBy(dx: 0.75, dy: 0.75))
+                ring.lineWidth = 1.5
+                NSColor.systemGray.setStroke(); ring.stroke()
+            } else {
+                NSColor(Look.color(phase)).setFill(); NSBezierPath(ovalIn: dot).fill()
+            }
             return true
         }
         img.isTemplate = false

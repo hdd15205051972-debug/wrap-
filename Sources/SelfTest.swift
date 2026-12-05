@@ -207,9 +207,21 @@ enum SelfTest {
             let ok = (try? rep.representation(using: .png, properties: [:])?.write(to: url)) != nil
             r.check(ok && size.height < 900, "\(name): \(Int(size.width))×\(Int(size.height)) pt")
         }
-        let dot = StatusIcon.make(phase: .on)
-        if let tiff = dot.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff) {
-            try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: folder).appendingPathComponent("6-menu-bar-icon.png"))
+        for phase in [Phase.off, .connecting, .on, .error] {
+            let icon = StatusIcon.make(phase: phase)
+            let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 56, pixelsHigh: 72, bitsPerSample: 8, samplesPerPixel: 4,
+                                       hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+            rep.size = icon.size
+            NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+            icon.draw(in: NSRect(origin: .zero, size: icon.size))
+            NSGraphicsContext.restoreGraphicsState()
+            // The centre pixel has the state's colour (or is empty for the hollow "off" ring).
+            let centre = rep.colorAt(x: 28, y: 36)
+            let ok = phase == .off ? (centre?.alphaComponent ?? 0) < 0.1 : (centre?.alphaComponent ?? 0) > 0.9
+            let green = phase == .on ? (centre?.usingColorSpace(.deviceRGB)).map { $0.greenComponent > 0.5 && $0.redComponent < 0.4 } ?? false : true
+            r.check(ok && green, "menu bar icon for \(phase.rawValue): a dot only" + (phase == .on ? ", green" : ""))
+            try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: folder).appendingPathComponent("6-menu-bar-\(phase.rawValue).png"))
         }
         return r.done("window rendered in every state")
     }

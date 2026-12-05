@@ -5,7 +5,7 @@ import Network
 
 enum App {
     static let name = "WARP 猫猫"
-    static let version = "1.0.0"
+    static let version = "1.0.1"
     static let bundleID = "io.github.warp-cat"
 }
 
